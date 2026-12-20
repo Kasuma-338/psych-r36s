@@ -1,0 +1,82 @@
+name: Build Psych Linux ARM64
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "Repositorio do codigo-fonte"
+        default: "ShadowMario/FNF-PsychEngine"
+      ref:
+        description: "Branch ou tag"
+        default: "main"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 150
+    steps:
+      - name: Baixar o codigo-fonte
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.repo }}
+          ref: ${{ inputs.ref }}
+          path: src
+
+      - name: Instalar dependencias do sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential g++ cmake pkg-config git curl unzip \
+            libgl1-mesa-dev libglu1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev \
+            libasound2-dev libpulse-dev libx11-dev libxext-dev libxi-dev \
+            libxrandr-dev libxinerama-dev libxcursor-dev libxss-dev \
+            libwayland-dev libvlc-dev libvlccore-dev vlc-bin
+
+      - name: Instalar Haxe
+        uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: 4.3.7
+
+      - name: Instalar bibliotecas Haxe do projeto
+        working-directory: src
+        run: |
+          mkdir -p "$HOME/haxelib"
+          haxelib setup "$HOME/haxelib"
+          haxelib install hmm --quiet
+          haxelib run hmm install 2>&1 | tee ../hmm.log
+          haxelib list | tee ../haxelib-list.log
+
+      - name: Compilar a biblioteca nativa do Lime (ARM64)
+        working-directory: src
+        run: |
+          haxelib run lime rebuild linux -arm64 -release -nocolor 2>&1 | tee ../lime-rebuild.log
+
+      - name: Compilar o jogo
+        working-directory: src
+        run: |
+          haxelib run lime build linux -arm64 -release -nocolor 2>&1 | tee ../game-build.log
+
+      - name: Guardar o resultado
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: psych-linux-arm64
+          path: src/export/release/linux/bin
+          retention-days: 3
+
+      - name: Guardar os logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: |
+            hmm.log
+            haxelib-list.log
+            lime-rebuild.log
+            game-build.log
+          retention-days: 3
+          if-no-files-found: ignore
