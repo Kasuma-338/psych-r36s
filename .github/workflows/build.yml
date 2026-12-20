@@ -36,10 +36,27 @@ jobs:
             libxrandr-dev libxinerama-dev libxcursor-dev libxss-dev \
             libwayland-dev libvlc-dev libvlccore-dev vlc-bin
 
-      - name: Instalar Haxe
-        uses: krdlab/setup-haxe@v1
-        with:
-          haxe-version: 4.3.7
+      - name: Instalar Haxe e Neko
+        run: |
+          uname -m
+          sudo apt-get install -y --no-install-recommends neko
+          HAXE_URL="https://github.com/HaxeFoundation/haxe/releases/download/4.3.7/haxe-4.3.7-linux-arm64.tar.gz"
+          if curl -fL "$HAXE_URL" -o /tmp/haxe.tar.gz; then
+            mkdir -p "$HOME/haxe"
+            tar -xzf /tmp/haxe.tar.gz -C "$HOME/haxe" --strip-components=1
+            echo "$HOME/haxe" >> "$GITHUB_PATH"
+            echo "HAXE_STD_PATH=$HOME/haxe/std" >> "$GITHUB_ENV"
+            echo "Haxe oficial ARM64 instalado"
+          else
+            echo "Pacote oficial ARM64 nao encontrado; usando o do apt"
+            sudo apt-get install -y haxe
+          fi
+
+      - name: Conferir versoes
+        run: |
+          haxe --version
+          haxelib version
+          neko -version
 
       - name: Instalar bibliotecas Haxe do projeto
         working-directory: src
