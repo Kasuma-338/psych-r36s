@@ -83,6 +83,15 @@ jobs:
           echo "--- ndll do Lime em $LIMEPATH ---"
           ls -R "$LIMEPATH/ndll" | head -60 || true
 
+      - name: Preparar LuaJIT para ARM64
+        run: |
+          git clone --depth 1 --branch v2.1 https://github.com/LuaJIT/LuaJIT.git "$HOME/luajit"
+          make -C "$HOME/luajit" -j4 BUILDMODE=static XCFLAGS=-fPIC 2>&1 | tail -n 15
+          ls -l "$HOME/luajit/src/libluajit.a"
+          sed -i "s#</project>#  <target id=\"haxe\" tool=\"linker\" if=\"linux\">\n    <lib name=\"$HOME/luajit/src/libluajit.a\" />\n    <lib name=\"-ldl\" />\n  </target>\n</project>#" src/Project.xml
+          echo "--- fim do Project.xml ---"
+          tail -n 10 src/Project.xml
+
       - name: Compilar o jogo
         working-directory: src
         run: |
