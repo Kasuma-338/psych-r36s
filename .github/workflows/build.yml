@@ -59,13 +59,13 @@ jobs:
           neko -version
 
       - name: Instalar bibliotecas Haxe do projeto
-        working-directory: src
         run: |
           mkdir -p "$HOME/haxelib"
           haxelib setup "$HOME/haxelib"
-          haxelib install hmm --quiet
-          haxelib run hmm install 2>&1 | tee ../hmm.log
-          haxelib list | tee ../haxelib-list.log
+          cd src/setup
+          bash unix.sh 2>&1 | tee ../../hmm.log
+          cd ../..
+          haxelib list | tee haxelib-list.log
 
       - name: Compilar a biblioteca nativa do Lime (ARM64)
         working-directory: src
