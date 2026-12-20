@@ -18,6 +18,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 150
+    env:
+      HXCPP_LINUX_ARM64: "1"
     steps:
       - name: Baixar o codigo-fonte
         uses: actions/checkout@v4
@@ -70,12 +72,21 @@ jobs:
       - name: Compilar a biblioteca nativa do Lime (ARM64)
         working-directory: src
         run: |
-          haxelib run lime rebuild linux -arm64 -release -nocolor 2>&1 | tee ../lime-rebuild.log
+          haxelib run lime rebuild linux -arm64 -release -nocolor -DHXCPP_LINUX_ARM64 2>&1 | tee ../lime-rebuild.log
+
+      - name: Diagnostico do Lime
+        if: always()
+        run: |
+          echo "--- fim do log do rebuild ---"
+          tail -n 40 lime-rebuild.log || true
+          LIMEPATH=$(haxelib libpath lime | tail -n 1)
+          echo "--- ndll do Lime em $LIMEPATH ---"
+          ls -R "$LIMEPATH/ndll" | head -60 || true
 
       - name: Compilar o jogo
         working-directory: src
         run: |
-          haxelib run lime build linux -arm64 -release -nocolor 2>&1 | tee ../game-build.log
+          haxelib run lime build linux -arm64 -release -nocolor -DHXCPP_LINUX_ARM64 2>&1 | tee ../game-build.log
 
       - name: Guardar o resultado
         if: success()
