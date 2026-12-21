@@ -79,15 +79,24 @@ jobs:
         run: |
           echo "--- fim do log do rebuild ---"
           tail -n 40 lime-rebuild.log || true
-          LIMEPATH=$(haxelib libpath lime | tail -n 1)
+          LIMEPATH=$(haxelib libpath lime | head -n 1)
           echo "--- ndll do Lime em $LIMEPATH ---"
           ls -R "$LIMEPATH/ndll" | head -60 || true
 
       - name: Preparar LuaJIT para ARM64
         run: |
           git clone --depth 1 --branch v2.1 https://github.com/LuaJIT/LuaJIT.git "$HOME/luajit"
-          make -C "$HOME/luajit" -j4 BUILDMODE=static XCFLAGS=-fPIC 2>&1 | tail -n 15
-          ls -l "$HOME/luajit/src/libluajit.a"
+          make -C "$HOME/luajit" -j4 XCFLAGS=-fPIC 2>&1 | tail -n 15
+          ls -l "$HOME/luajit/src/libluajit.a" "$HOME/luajit/src/libluajit.so"
+          LINC="$HOME/haxelib/linc_luajit/git"
+          echo "--- arquivos do linc_luajit ---"
+          find "$LINC" \( -iname '*luajit*' -o -iname '*lua51*' \) | head -50
+          echo "--- tipo das bibliotecas originais ---"
+          find "$LINC" -iname 'libluajit*' -exec file {} \; || true
+          echo "--- xml do linc_luajit ---"
+          cat "$LINC"/linc/*.xml 2>/dev/null | head -80 || true
+          for f in $(find "$LINC" -name 'libluajit*.a'); do cp "$HOME/luajit/src/libluajit.a" "$f"; echo "troquei $f"; done
+          for f in $(find "$LINC" -name 'libluajit*.so*'); do cp "$HOME/luajit/src/libluajit.so" "$f"; echo "troquei $f"; done
           sed -i "s#</project>#  <target id=\"haxe\" tool=\"linker\" if=\"linux\">\n    <lib name=\"$HOME/luajit/src/libluajit.a\" />\n    <lib name=\"-ldl\" />\n  </target>\n</project>#" src/Project.xml
           echo "--- fim do Project.xml ---"
           tail -n 10 src/Project.xml
